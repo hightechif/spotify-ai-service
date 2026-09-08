@@ -4,12 +4,13 @@ import asyncio
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+
 class SpotifyMCPClient:
     def __init__(self, python_path: str, server_script_dir: str) -> None:
         self.server_params = StdioServerParameters(
             command=python_path,
             args=["main.py"],
-            cwd=server_script_dir
+            cwd=server_script_dir,
         )
         self.session: Optional[ClientSession] = None
         self._client_context: Optional[Any] = None
@@ -21,10 +22,10 @@ class SpotifyMCPClient:
         async with self._lock:
             if self.session is not None:
                 return self.session
-            
+
             # Clean up any partial state
             await self._cleanup()
-            
+
             try:
                 self._client_context = stdio_client(self.server_params)
                 read_stream, write_stream = await self._client_context.__aenter__()
@@ -49,21 +50,19 @@ class SpotifyMCPClient:
             except Exception:
                 pass
             self._session_context = None
-        
+
         if self._client_context is not None:
             try:
                 await self._client_context.__aexit__(None, None, None)
             except Exception:
                 pass
             self._client_context = None
-            
+
         self.session = None
 
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[ClientSession, None]:
-        """Async context manager to manage connection to the Spotify MCP stdio server.
-        Maintains backward compatibility.
-        """
+        """Async context manager to manage connection to the Spotify MCP stdio server."""
         session = await self.start()
         try:
             yield session
