@@ -40,6 +40,10 @@ class ToolRegistry:
         self._cached_tools: Optional[List[StructuredTool]] = None
         self._lock = asyncio.Lock()
 
+    @property
+    def mcp_client(self) -> SpotifyMCPClient:
+        return self._mcp_client
+
     async def get_tools(self) -> List[StructuredTool]:
         """Exposes Spotify MCP Tools as LangChain StructuredTool instances, with caching."""
         async with self._lock:
@@ -84,3 +88,7 @@ class ToolRegistry:
     async def warm_up(self) -> None:
         """Pre-fetches tools and populates the cache."""
         await self.get_tools()
+
+    def clear_cache(self) -> None:
+        """Clears the cached tools list to force re-discovery on next access."""
+        self._cached_tools = None

@@ -12,13 +12,23 @@ class PlaybackWatcher:
         self._mcp_client = mcp_client
         self._poll_interval = poll_interval
 
-    async def watch(self, on_change: Callable[[Dict[str, Any]], Awaitable[None]]) -> None:
+    async def watch(
+        self,
+        on_change: Callable[[Dict[str, Any]], Awaitable[None]],
+        access_token: Optional[str] = None,
+        token_provider: Optional[Callable[[], Optional[str]]] = None,
+    ) -> None:
         """Polls Spotify playback and notifies callback when playback data changes."""
         last_playback: Optional[Dict[str, Any]] = None
         try:
             while True:
                 try:
-                    result = await self._mcp_client.call_tool("get_current_playback", arguments={})
+                    current_token = token_provider() if token_provider is not None else access_token
+                    arguments: Dict[str, Any] = {}
+                    if current_token:
+                        arguments["access_token"] = current_token
+
+                    result = await self._mcp_client.call_tool("get_current_playback", arguments=arguments)
                     contents = getattr(result, "content", [])
                     if contents and len(contents) > 0:
                         text_content = getattr(contents[0], "text", "")
